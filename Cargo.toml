@@ -17,7 +17,7 @@ serde_json = "1"
 serde_yaml = "0.9"
 
 # HTTP & Async
-reqwest = { version = "0.12", features = ["json", "cookies"] }
+reqwest = { version = "0.12", features = ["json", "cookies", "native-tls-vendored"] }
 tokio = { version = "1", features = ["full"] }
 
 # Error handling
