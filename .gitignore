@@ -1,0 +1,22 @@
+# Rust
+/target/
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# rcleetcode 工作区（运行时生成）
+rcleetcode.yaml
+lists/
+cpp/
+go/
+python3/
+java/
+rust/

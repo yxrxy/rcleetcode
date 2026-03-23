@@ -1,0 +1,40 @@
+[package]
+name = "rcleetcode"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "rcl"
+path = "src/main.rs"
+
+[dependencies]
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+
+# HTTP & Async
+reqwest = { version = "0.12", features = ["json", "cookies"] }
+tokio = { version = "1", features = ["full"] }
+
+# Error handling
+anyhow = "1"
+
+# Terminal UI
+colored = "2"
+dialoguer = "0.11"
+termimad = "0.30"
+
+# HTML to Markdown
+htmd = "0.1"
+
+# Browser cookie extraction
+rookie = "0.5"
+
+# Misc
+dirs = "5"                # XDG 路径
+chrono = { version = "0.4", features = ["serde"] }
+regex = "1"
