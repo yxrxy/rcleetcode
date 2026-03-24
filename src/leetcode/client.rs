@@ -24,16 +24,13 @@ impl Client {
         let mut headers = HeaderMap::new();
         headers.insert(
             COOKIE,
-            HeaderValue::from_str(&format!(
-                "LEETCODE_SESSION={}; csrftoken={}",
-                credential.session, credential.csrftoken
-            ))?,
+            HeaderValue::from_str(&credential.cookie_string())?,
         );
         headers.insert(
             "x-csrftoken",
             HeaderValue::from_str(&credential.csrftoken)?,
         );
-        headers.insert(REFERER, HeaderValue::from_str(&base_url)?);
+        headers.insert(REFERER, HeaderValue::from_str(&format!("{}/", base_url))?);
 
         let http = reqwest::Client::builder()
             .default_headers(headers)
@@ -324,7 +321,7 @@ impl Client {
         question: &QuestionData,
         lang: &str,
         code: &str,
-    ) -> Result<SubmitResult> {
+    ) -> Result<RunResult> {
         let lang_slug = lang_to_slug(lang);
         let url = format!(
             "{}/problems/{}/submit/",
@@ -344,47 +341,26 @@ impl Client {
             .context("未获取到 submission_id")?;
 
         // 轮询结果
-        let result: Value = self
-            .poll_submission(&format!(
-                "{}/submissions/detail/{}/check/",
-                self.base_url, submission_id
-            ))
-            .await?;
-
-        let submit_result: SubmitResult = serde_json::from_value(result)?;
-        Ok(submit_result)
+        self.poll_result(&format!(
+            "{}/submissions/detail/{}/check/",
+            self.base_url, submission_id
+        ))
+        .await
     }
 
-    /// 轮询测试结果
+    /// 轮询结果（测试和提交共用）
     async fn poll_result(&self, url: &str) -> Result<RunResult> {
         for _ in 0..30 {
             tokio::time::sleep(Duration::from_secs(1)).await;
             let resp = self.http.get(url).send().await?;
             let data: Value = resp.json().await?;
 
-            if data["state"] == "SUCCESS" {
-                let result: RunResult = serde_json::from_value(data)?;
-                return Ok(result);
+            let state = data["state"].as_str().unwrap_or("");
+            if state == "SUCCESS" {
+                return Ok(RunResult::from_value(&data));
             }
-            if data["state"] == "FAILURE" {
-                anyhow::bail!("运行失败: {}", data);
-            }
-        }
-        anyhow::bail!("等待结果超时")
-    }
-
-    /// 轮询提交结果
-    async fn poll_submission(&self, url: &str) -> Result<Value> {
-        for _ in 0..30 {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-            let resp = self.http.get(url).send().await?;
-            let data: Value = resp.json().await?;
-
-            if data["state"] == "SUCCESS" {
-                return Ok(data);
-            }
-            if data["state"] == "FAILURE" {
-                anyhow::bail!("提交失败: {}", data);
+            if state == "FAILURE" || state == "ERROR" {
+                return Ok(RunResult::from_value(&data));
             }
         }
         anyhow::bail!("等待结果超时")

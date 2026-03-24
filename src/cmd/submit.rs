@@ -70,6 +70,12 @@ pub async fn run(args: SubmitArgs) -> Result<()> {
         if let Some(ref mem) = result.status_memory {
             println!("  内存消耗: {}", mem);
         }
+        if let Some(pct) = result.runtime_percentile {
+            println!("  速度超过: {:.1}%", pct);
+        }
+        if let Some(pct) = result.memory_percentile {
+            println!("  内存超过: {:.1}%", pct);
+        }
     } else {
         println!("{} {}", "✗".red().bold(), result.status_msg.red());
         if let Some(ref err) = result.compile_error {

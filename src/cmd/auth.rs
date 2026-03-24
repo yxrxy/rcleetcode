@@ -34,6 +34,7 @@ pub async fn run(cmd: AuthCommands) -> Result<()> {
             let cred = if let (Some(s), Some(c)) = (session, csrf) {
                 // 直接通过 flag 提供
                 Credential {
+                    all_cookies: format!("LEETCODE_SESSION={}; csrftoken={}", s, c),
                     session: s,
                     csrftoken: c,
                 }
@@ -52,6 +53,7 @@ pub async fn run(cmd: AuthCommands) -> Result<()> {
                     .with_prompt("csrftoken")
                     .interact_text()?;
                 Credential {
+                    all_cookies: format!("LEETCODE_SESSION={}; csrftoken={}", session, csrf),
                     session,
                     csrftoken: csrf,
                 }
@@ -74,6 +76,7 @@ pub async fn run(cmd: AuthCommands) -> Result<()> {
                             .with_prompt("csrftoken")
                             .interact_text()?;
                         Credential {
+                            all_cookies: format!("LEETCODE_SESSION={}; csrftoken={}", session, csrf),
                             session,
                             csrftoken: csrf,
                         }

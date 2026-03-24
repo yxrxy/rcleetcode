@@ -76,10 +76,10 @@ pub struct UserStatus {
     pub is_signed_in: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+/// 统一的运行/提交结果，用 Value 兼容 LeetCode 返回的各种类型
+#[derive(Debug, Clone, Default)]
 pub struct RunResult {
     pub status_code: i32,
-    #[serde(default)]
     pub status_msg: String,
     pub total_correct: Option<i32>,
     pub total_testcases: Option<i32>,
@@ -89,23 +89,42 @@ pub struct RunResult {
     pub expected_output: Option<String>,
     pub last_testcase: Option<String>,
     pub compile_error: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct SubmitResult {
-    pub status_code: i32,
-    #[serde(default)]
-    pub status_msg: String,
-    pub total_correct: Option<i32>,
-    pub total_testcases: Option<i32>,
-    pub status_runtime: Option<String>,
-    pub status_memory: Option<String>,
     pub runtime_percentile: Option<f64>,
     pub memory_percentile: Option<f64>,
-    pub code_output: Option<String>,
-    pub expected_output: Option<String>,
-    pub last_testcase: Option<String>,
-    pub compile_error: Option<String>,
+}
+
+impl RunResult {
+    /// 从 serde_json::Value 宽松解析
+    pub fn from_value(v: &serde_json::Value) -> Self {
+        Self {
+            status_code: v["status_code"].as_i64().unwrap_or(0) as i32,
+            status_msg: v["status_msg"].as_str().unwrap_or("").to_string(),
+            total_correct: v["total_correct"].as_i64().map(|n| n as i32),
+            total_testcases: v["total_testcases"].as_i64().map(|n| n as i32),
+            status_runtime: v["status_runtime"].as_str().map(String::from),
+            status_memory: v["status_memory"].as_str().map(String::from),
+            compile_error: v["full_compile_error"].as_str()
+                .or(v["compile_error"].as_str())
+                .map(String::from),
+            last_testcase: v["last_testcase"].as_str().map(String::from),
+            runtime_percentile: v["runtime_percentile"].as_f64(),
+            memory_percentile: v["memory_percentile"].as_f64(),
+            // code_output / expected_output 可能是 string 或 array
+            code_output: stringify_field(&v["code_output"]),
+            expected_output: stringify_field(&v["expected_output"]),
+        }
+    }
+}
+
+fn stringify_field(v: &serde_json::Value) -> Option<String> {
+    match v {
+        serde_json::Value::String(s) => Some(s.clone()),
+        serde_json::Value::Array(arr) => {
+            let strs: Vec<&str> = arr.iter().filter_map(|x| x.as_str()).collect();
+            if strs.is_empty() { None } else { Some(strs.join("\n")) }
+        }
+        _ => None,
+    }
 }
 
 /// 题解文章
